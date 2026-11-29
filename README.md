@@ -2,7 +2,7 @@
 
 在线预览：**https://perfectyxs.github.io/tingdaohtml/**
 
-当前改版：**v1.4.7 · 2026-11-20**。HTML 是独立仓库；Android、唯一系统架构和 APK 发布位于 [Perfectyxs/Earthonline](https://github.com/Perfectyxs/Earthonline)。
+当前改版：**v1.4.8 · 2026-11-29**。HTML 是独立仓库；Android、唯一系统架构和 APK 发布位于 [Perfectyxs/Earthonline](https://github.com/Perfectyxs/Earthonline)。
 
 - 丢弃录音确认弹层随内容收缩，待办确认等弹层保持原有动态高度。
 - 计划、复盘录音的整理、待办确认和本地写入结果可体验示例流程；真实转录和本地 AI 尚待接入。
@@ -27,3 +27,14 @@
 角色详情及待归属语录支持左滑显示删除按钮，点击后删除该条语录；键盘左方向键也可显示按钮。来源录音和原始句段保留，删除可在提示条中撤销。原“移出语录”仍只将语录退回待归属，不删除来源。
 
 通过真实指针滑动、删除、撤销、原录音/原句段不变及浏览器脚本错误检查。Android 和逐屏对照持续更新在 [Earthonline main](https://github.com/Perfectyxs/Earthonline/blob/main/docs/visual-verification/alpha11/review/README.md)。
+
+### 2026-11-29 · 模型连接：预设与自定义
+
+“AI 模型路由”的新增 / 编辑模型连接改为两段式，参考 Ekko Studio 的“添加 Provider”：
+
+- **预设**：选择 Provider、填写 API Key、从自动获取的列表里选择默认模型；地址随预设带出，不可改。
+- **自定义**：名称（留空按 Base URL 生成）、Base URL（HTTPS）、API Key、默认模型、上下文长度（可选）和 API 模式。
+- 模型列表自动向所填地址获取，只发送 API Key；获取不到时“模型 ID”仍可手填。预设覆盖国内外常用服务，清单与 Android 实现一致。
+- 真实文本模型调用尚未接入，上下文长度和 API 模式只保存。浏览器原型受跨域限制，部分服务需要手动填写模型 ID。
+
+截图与说明见 [docs/review-v1.4.8/README.md](docs/review-v1.4.8/README.md)。Android 实现在 Earthonline 同步。
