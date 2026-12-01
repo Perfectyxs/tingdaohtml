@@ -773,7 +773,7 @@ if(!models.length)throw Error('返回数据中没有模型列表');s.models=[...
 catch(e){if(request!==profileFetchRequest)return;s.models=[];s.notice='未获取列表：'+e.message+'。可手动填写模型 ID。'}redrawProfile()}
 document.addEventListener('input',e=>{const t=e.target,s=ui.profile;if(!s||!t||!t.id)return;
 if(t.id==='profileName')s.name=t.value;
-if(t.id==='profileBase'){s.base=t.value;if(!s.name){s.name=profileAutoName(t.value);const n=$('#profileName');n&&(n.value=s.name)}}
+if(t.id==='profileBase'){const generated=!s.name||s.name===profileAutoName(s.base);s.base=t.value;if(generated){s.name=profileAutoName(t.value);const n=$('#profileName');n&&(n.value=s.name)}}
 if(t.id==='profileKey')s.key=t.value;
 if(t.id==='profileModel'){s.model=t.value;s.filter=t.value;const list=$('#profileModelList');list&&(list.innerHTML=profileSuggestions(s))}
 if(t.id==='profileContext')s.contextLength=t.value;
