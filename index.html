@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="theme-color" content="#f4f6fa"/>
-<title>听道 · 计划与复盘提词器原型 v1.4.8</title>
+<title>听道 · 计划与复盘提词器原型 v1.4.9</title>
 <style>
 :root{
   --bg:#eef1f6;--paper:#f8f9fc;--ink:#171a20;--sub:#69717e;--muted:#98a0ac;
@@ -485,7 +485,7 @@ svg{display:block}
    <div class="spec-item"><svg><use href="#check"/></svg><span>复盘展示当天概览；历史按每日复盘、复盘录音、计划记录归档，经验卡集中在历史确认。</span></div>
    <div class="spec-item"><svg><use href="#check"/></svg><span>待办池是计划入库主入口，支持批量处理、日/周/月/季/年与五秒撤回。</span></div>
   </div></div>
-  <div class="version">v1.4.8 · 2026-11-20 · 逐句说话人直接纠正</div>
+  <div class="version">v1.4.9 · 2026-12-02 · 当前会话与按静默切话题</div>
  </aside>
  <div class="device-wrap">
   <div class="device">
@@ -645,7 +645,7 @@ function flowCue(mode){
 
 function renderRecord(){
 $('#screen-record').innerHTML=top('录音',btn(ic('inbox'),'pool','icon-btn',`aria-label="待办确认，${D.pool.length}条"`))+`<p class="page-sub">把对话、灵感和学习沉淀下来</p><div class="mode-row" id="modeRow">${['监听','随想','专项','计划','复盘'].map(m=>`<button class="mode ${m===ui.mode?'active':''}" data-mode="${m}">${m}</button>`).join('')}</div>`+`<div class="glass-card rec-hero mt12"><div class="rec-state"><span class="live-dot" ${ui.recording?'':'style="animation:none;background:#929baa"'}></span><span>${ui.recording?'正在'+ui.mode:ui.elapsed?'录音已暂停':'准备录音'}</span></div><div class="wave" id="recordWave">${Array.from({length:27},(_,i)=>`<span style="height:${15+(i*17)%43}px"></span>`).join('')}</div><div class="timer" id="recordTimer">${formatTime(ui.elapsed)}</div><div class="rec-caption">${ui.mode==='监听'?'逐句记录 · 自动识别话题':ui.mode+'录音 · 保留原始表达'}</div><div class="live-title"><span>${esc(ui.liveTitle||(ui.recording?ui.mode+'中 · '+ui.liveStartedAt:'等待下一段录音'))}</span>${btn('修改标题','live-title-edit','inline-link')}</div><div class="rec-controls">${btn(ic('trash'),'discard','rec-small','aria-label="丢弃当前录音"')}${btn(ic(ui.recording?'pause':'mic'),'toggle-record','rec-main',`aria-label="${ui.recording?'暂停录音':ui.elapsed?'继续录音':'开始录音'}"`)}${btn(ic('stop'),'finish-record','rec-small','aria-label="结束并保存录音"')}</div><div class="rec-foot ${ui.mode==='监听'?'':'single'}">${ui.mode==='监听'?btn(ic('clock')+'静默 <b id="silenceCounter">'+ui.silence+'s / '+D.settings.silence+'s</b>','silence-help','mini-control'):''}${btn(ic('wave')+'实时转写 <b>'+(D.settings.transcribe?'开启':'关闭')+'</b>','toggle-transcript','mini-control','aria-label="切换实时转写"')}</div>${ui.mode==='监听'?'<div class="silencebar"><i id="silenceMeter" style="width:'+ui.silence/D.settings.silence*100+'%"></i></div>':''}</div>`+
-(ui.mode==='监听'?head('当前话题')+`<button class="glass-card topic-card full-width" data-action="transcript" aria-label="查看话题学位名额的转写"><div class="topic-title"><span class="topic-icon">${ic('target')}</span><span class="grow">话题 · 学位名额</span><span class="chip blue">识别中</span></div><p class="topic-copy">江哥关注学位口径与补充协议，已记录逐句对话。</p><div class="topic-foot"><span class="tiny">14:25 起 · 6 分 12 秒</span></div></button><button class="glass-card topic-card full-width mt8" data-action="topic-night" aria-label="查看话题江景夜景"><div class="topic-title"><span class="topic-icon" style="background:var(--violet-soft);color:var(--violet)">${ic('bulb')}</span><span class="grow">话题 · 江景夜景</span><span class="chip violet">8 句</span></div><p class="topic-copy">夜景展开角度、周末人流与客户实际生活需求。</p><div class="topic-foot"><span class="tiny">14:11 起 · 3 句</span></div></button>`:
+(ui.mode==='监听'?head('当前会话')+`<div class="tiny" style="margin:2px 2px 8px">监听会话 · 14:11 起 · 18 分钟 · 2 个话题（静默超过阈值切一个话题）</div><button class="glass-card topic-card full-width" data-action="transcript" aria-label="查看话题学位名额的转写"><div class="topic-title"><span class="topic-icon">${ic('target')}</span><span class="grow">话题 · 学位名额</span><span class="chip blue">识别中</span></div><p class="topic-copy">江哥关注学位口径与补充协议，已记录逐句对话。</p><div class="topic-foot"><span class="tiny">14:25 起 · 6 分 12 秒</span></div></button><button class="glass-card topic-card full-width mt8" data-action="topic-night" aria-label="查看话题江景夜景"><div class="topic-title"><span class="topic-icon" style="background:var(--violet-soft);color:var(--violet)">${ic('bulb')}</span><span class="grow">话题 · 江景夜景</span><span class="chip violet">8 句</span></div><p class="topic-copy">夜景展开角度、周末人流与客户实际生活需求。</p><div class="topic-foot"><span class="tiny">14:11 起 · 3 句</span></div></button>`:
 
 ['计划','复盘'].includes(ui.mode)?flowCue(ui.mode):
 ui.mode==='随想'?ideaCard():specialCard())+
@@ -660,7 +660,6 @@ function flowResult(){
  const summary=session.demoSummary||'转录和本地 AI 尚未接入；音频记录已保存，等待处理。';
  show('录音整理',card(`<b>${esc(session.title)}</b><p class="tiny">${esc(session.date)} · ${esc(session.mode)}模式 · 原记录保留在历史</p><p class="topic-copy">${esc(summary)}</p>`)+`<p class="tiny mt12">${session.demoSummary?'这是示例转录与示例整理结果，不是实际识别。':'真实流程：转录完成后，本地 AI 生成摘要和待确认卡。'}</p>`+(session.demoSummary?btn('查看待办确认 · '+candidates.length,'flow-pool','btn primary full-width mt12'):btn('载入示例，体验整理流程','flow-demo','btn primary full-width mt12'))+btn('查看历史记录','flow-history','btn full-width mt12'),false,'flow-result');
 }
-function sessionModeForHistory(){return D.sessions.find(x=>x.id===ui.flowSession)?.mode==='复盘'?'复盘录音':'计划记录'}
 function flowReceipt(){const session=D.sessions.find(x=>x.id===ui.flowSession)||D.sessions.find(x=>x.flowVersion===1&&x.mode===ui.mode);if(session)ui.flowSession=session.id;const tasks=session?D.tasks.filter(t=>t.sourceIds?.includes(session.id)):[];const pending=session?D.pool.filter(t=>t.sourceIds?.includes(session.id)):[];show('同步结果',card(`<p class="topic-copy">${session?'已确认 '+tasks.length+' 项进入对应计划；还有 '+pending.length+' 项待确认。':'结束录音并确认待办后，这里显示写入结果。'}</p><p class="tiny">同步指写入本机计划和历史，不代表上传。</p>`)+btn('查看待办确认','flow-pool','btn full-width mt12')+btn('查看历史记录','flow-history','btn full-width mt12'),false,'flow-receipt')}
 
 function poolBody(){return `<div class="row between"><span class="tiny">共 ${D.pool.length} 条，确认后进入对应周期</span>${btn(ui.batch?'取消批量':'批量处理','pool-batch','inline-link')}</div>${ui.batch?`<div class="small-card mt12"><div class="row between"><span class="tiny" id="poolSelectedCount">已选 ${ui.selected.size} 条</span>${btn('全选 / 取消','pool-all','inline-link')}</div>${periodButtons(ui.period,'data-batch-period')}${btn('确认所选入库','pool-approve-batch','btn primary full-width mt12')}</div>`:''}${D.pool.map(t=>`<div class="pool-item"><div class="row">${ui.batch?`<input aria-label="选择${esc(t.title)}" type="checkbox" class="check" data-pool-select="${t.id}" ${ui.selected.has(t.id)?'checked':''}/>`:''}<div class="grow"><div class="tiny">${esc(t.source)}</div><input aria-label="待办标题" type="text" data-pool-title="${t.id}" value="${esc(t.title)}"/><p class="tiny" style="margin:4px 0">${esc(t.detail)}</p></div></div>${!ui.batch?periodButtons(t.period,'data-pool-period',t.id)+`<div class="pool-actions">${btn('忽略','pool-ignore','inline-link',`data-id="${t.id}"`)}${btn('确认入库','pool-approve','inline-link',`data-id="${t.id}"`)}</div>`:''}</div>`).join('')||'<div class="empty">待确认清单已清空</div>'}${field('手动添加','manualTodo','','text','输入一条待办')}${btn('加入待确认','manual-todo','btn full-width mt12')}`}
@@ -678,8 +677,11 @@ function renderHistory(){
   const week=D.sessions.filter(s=>s.date>=iso(start)&&s.date<=iso(end));
   const reports=D.dailyReviews.filter(r=>r.date>=iso(start)&&r.date<=iso(end));
   const recordings=D.sessions.filter(s=>s.date===ui.date&&(!ui.filter.word||(s.title+s.summary).includes(ui.filter.word))&&(ui.filter.mode==='全部'||s.mode===ui.filter.mode)&&(ui.filter.category==='全部'||s.category===ui.filter.category)&&(ui.filter.status==='全部'||s.status===ui.filter.status));
-  let items=ui.historyTab==='复盘'?(ui.reviewKind==='每日复盘'?D.dailyReviews.filter(r=>r.date===ui.date&&(!ui.filter.word||(r.title+r.summary).includes(ui.filter.word))):recordings.filter(s=>s.mode===(ui.reviewKind==='复盘录音'?'复盘':'计划'))):recordings;
-  $('#screen-history').innerHTML=historyHeader()+`<div class="row between"><strong>${start.getMonth()+1}月${start.getDate()}日–${end.getMonth()+1}月${end.getDate()}日</strong>${btn('选择日期⌄','history-date','inline-link')}</div><div class="calendar-days">${Array.from({length:7},(_,i)=>{const d=new Date(start);d.setDate(start.getDate()+i);return `<button data-history-date="${iso(d)}" class="${iso(d)===ui.date?'active':''}"><span>${['一','二','三','四','五','六','日'][i]}</span>${d.getDate()}</button>`}).join('')}</div><div class="dash-grid mt12"><button class="dash-tile" data-action="weekly-detail" data-value="录音"><small>本周录音</small><strong>${week.length}<span style="font-size:11px"> 段</span></strong><p>含计划与复盘模式的原始录音 ›</p></button><button class="dash-tile" data-action="review-week"><small>本周每日复盘</small><strong>${reports.length}<span style="font-size:11px"> 份</span></strong><p>每日总结、偏差与下一步 ›</p></button></div>`+(ui.historyTab==='复盘'?`<div class="pill-tabs review-kinds mt16">${['每日复盘','复盘录音','计划记录'].map(t=>btn(t,'review-kind',''+(ui.reviewKind===t?'active':''),`data-value="${t}"`)).join('')}</div><p class="tiny">${ui.reviewKind==='每日复盘'?'当天全景报告的历史简介，不是某一段录音。':ui.reviewKind==='复盘录音'?'来自录音页「复盘」模式，保留录音和转写来源。':'来自录音页「计划」模式；计划候选确认后才进入正式待办。'}</p>`:'')+`<div class="row between mt16"><span class="tiny">${ui.date} · ${items.length} ${ui.historyTab==='复盘'&&ui.reviewKind==='每日复盘'?'份':'条'}</span>${btn('筛选','history-filter','inline-link')}</div>`+(items.map(s=>ui.historyTab==='复盘'&&ui.reviewKind==='每日复盘'?dailyCard(s):historyCard(s)).join('')||'<div class="empty">这一天没有该类记录</div>')+exampleNote();
+  let items=ui.historyTab==='复盘'?[
+   ...D.dailyReviews.filter(r=>r.date===ui.date&&(!ui.filter.word||(r.title+r.summary).includes(ui.filter.word))&&(ui.filter.mode==='全部'||ui.filter.mode==='每日复盘')).map(r=>({kind:'review',date:r.date,report:r})),
+   ...recordings.filter(s=>s.mode==='复盘'||s.mode==='计划').map(s=>({kind:'session',date:s.date,session:s}))
+  ].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0):recordings;
+  $('#screen-history').innerHTML=historyHeader()+`<div class="row between"><strong>${start.getMonth()+1}月${start.getDate()}日–${end.getMonth()+1}月${end.getDate()}日</strong>${btn('选择日期⌄','history-date','inline-link')}</div><div class="calendar-days">${Array.from({length:7},(_,i)=>{const d=new Date(start);d.setDate(start.getDate()+i);return `<button data-history-date="${iso(d)}" class="${iso(d)===ui.date?'active':''}"><span>${['一','二','三','四','五','六','日'][i]}</span>${d.getDate()}</button>`}).join('')}</div><div class="dash-grid mt12"><button class="dash-tile" data-action="weekly-detail" data-value="录音"><small>本周录音</small><strong>${week.length}<span style="font-size:11px"> 段</span></strong><p>含计划与复盘模式的原始录音 ›</p></button><button class="dash-tile" data-action="review-week"><small>本周每日复盘</small><strong>${reports.length}<span style="font-size:11px"> 份</span></strong><p>每日总结、偏差与下一步 ›</p></button></div>`+`<div class="row between mt16"><span class="tiny">${ui.date} · ${items.length} 条</span>${btn('筛选','history-filter','inline-link')}</div>`+(items.map(s=>s.kind==='review'?dailyCard(s.report):historyCard(s.kind==='session'?s.session:s)).join('')||'<div class="empty">这一天没有该类记录</div>')+exampleNote();
 }
 function renderExperienceHistory(){
  const pending=D.candidates||[],confirmed=D.experiences||[],active=ui.experienceTab==='confirmed',cards=active?confirmed:pending;
@@ -803,7 +805,7 @@ case 'pool':pool();break;
 case 'pool-batch':ui.batch=!ui.batch;ui.selected.clear();redrawPool();break;
 case 'flow-demo':{const session=D.sessions.find(x=>x.id===ui.flowSession);if(!session||session.demoSummary)break;session.demoSummary='示例：整理本次计划与下一步行动，以下卡片需逐条核对。';session.summary=session.demoSummary;session.demoTranscript='示例转录：核实资料，整理问题，并约定下一步。';['核实相关资料','整理问题并约定下一步'].forEach((title,i)=>D.pool.push({id:uid(),title,detail:'示例原话：'+session.demoTranscript,source:'示例 · '+session.mode+'录音',sourceIds:[session.id],period:ui.cuePeriod[session.mode]||'日'}));save();close();flowResult();break}
 case 'flow-pool':closeAll();pool();break;
-case 'flow-history':closeAll();ui.historyTab='复盘';ui.reviewKind=sessionModeForHistory();nav('history');break;
+case 'flow-history':closeAll();ui.historyTab='复盘';nav('history');break;
 case 'pool-all':ui.selected=new Set(ui.selected.size===D.pool.length?[]:D.pool.map(t=>t.id));redrawPool();break;
 case 'pool-approve':approve([id]);break;
 case 'pool-approve-batch':approve([...ui.selected],ui.period);break;
@@ -850,7 +852,7 @@ case 'weekly-detail':weeklyDetail(value);break;
 case 'history-date':case 'review-date':ui.dateKind=action==='history-date'?'history':'review';ui.calendarMonth=(ui.dateKind==='history'?ui.date:ui.reviewDate).slice(0,7);show('选择日期',calendarBody(),false,'calendar');break;
 case 'calendar-shift':{const [year,month]=ui.calendarMonth.split('-').map(Number),d=new Date(year,month-1+Number(value),1,12);ui.calendarMonth=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');replaceModal('选择日期',calendarBody(),false,'calendar');break}
 case 'calendar-pick':ui[ui.dateKind==='history'?'date':'reviewDate']=value;close();renderScreen();break;
-case 'history-filter':show('筛选录音与复盘',select('录音方式','filterMode',['全部','监听','随想','专项','计划','复盘'],ui.filter.mode)+select('内容模式','filterCategory',['全部','话题','学习','娱乐'],ui.filter.category)+select('转录状态','filterStatus',['全部','正常','失败','待处理'],ui.filter.status)+field('关键词','filterWord',ui.filter.word)+`<div class="row mt16">${btn('重置','filter-reset')}${btn('应用筛选','filter-save','btn primary')}</div>`);break;
+case 'history-filter':show('筛选录音与复盘',select('录音方式','filterMode',['全部','每日复盘','监听','随想','专项','计划','复盘'],ui.filter.mode)+select('内容模式','filterCategory',['全部','话题','学习','娱乐'],ui.filter.category)+select('转录状态','filterStatus',['全部','正常','失败','待处理'],ui.filter.status)+field('关键词','filterWord',ui.filter.word)+`<div class="row mt16">${btn('重置','filter-reset')}${btn('应用筛选','filter-save','btn primary')}</div>`);break;
 case 'filter-reset':ui.filter={word:'',mode:'全部',category:'全部',status:'全部'};close();renderHistory();break;
 case 'filter-save':ui.filter={word:$('#filterWord').value.trim(),mode:$('#filterMode').value,category:$('#filterCategory').value,status:$('#filterStatus').value};close();renderHistory();break;
 case 'session':sessionDetail(id);break;
@@ -969,7 +971,7 @@ const lexKinds=['人名','机构 / 品牌','地点 / 楼盘','专业术语','缩
 function initPreview(){
   if(typeof D.settings.hotwords==='string')D.settings.hotwords=D.settings.hotwords.split(/[,，\n]+/).map(w=>w.trim()).filter(Boolean).map(word=>({id:uid(),word,category:'其他',enabled:true}));
   D.settings.hotwords??=[];
-  ui.reviewKind='每日复盘';ui.voiceView='manual';ui.lexScope='default';ui.recording=false;ui.elapsed=0;ui.silence=0;
+  ui.voiceView='manual';ui.lexScope='default';ui.recording=false;ui.elapsed=0;ui.silence=0;
   D.voiceAssignments??=[];D.voiceExcludedPairs??=[];D.settings.autoGroup??=false;
   D.roles.forEach(r=>{r.sample??='待采样';r.voiceIds??=[];r.templateRevision??=0;r.autoMatch??=false});
   D.voices.forEach((v,i)=>{v.seconds??=[7,9,6,8,7][i%5];v.quality??='可用';v.audioRef??='demo-audio-'+v.id;v.sessionId??='demo-session-'+v.id});
@@ -983,7 +985,30 @@ function initPreview(){
   D.settings.lexiconSelected??=[];
   if(!D.dailyReviews){D.dailyReviews=[{id:'day-1015',date:'2026-10-15',title:'先核实条件，再给建议',summary:'客户需求确认更具体；政策解释仍需补齐依据，合同反馈需要明确时间。',highlights:'逐项核实需求，降低信息混淆。',deviation:'政策口径和跟进时间还不够清楚。',next:'核实政策来源，并确认合同反馈时间。',sourceIds:['s1','s3'],revision:1,status:'示例报告'}]}
   if(!D.preview14){D.sessions.push({id:'plan-preview-14',kind:'录音',title:'明日带看准备计划',date:'2026-10-15',mode:'计划',category:'话题',duration:5,status:'正常',summary:'准备需求问题清单，核实政策依据，明确反馈时间。',topics:['计划草稿','待办确认'],lines:[]});D.preview14=true;save()}
-  D.sessions.forEach(s=>{s.topics??=[];s.lines??=[]});
+    // v1.4.9：示例数据加量，让每个列表都能看到铺满的样子（只在第一次打开时写入）。
+  if(!D.richDemo){D.richDemo=true;
+   D.sessions.push(
+    {id:'s6',kind:'录音',title:'电话回访陈姐',date:'2026-10-15',mode:'监听',category:'话题',duration:9,status:'正常',summary:'回访确认合同条款与贷款进度；银行评估已出结果，明天送审批。',topics:['合同条款','贷款进度'],lines:[]},
+    {id:'s7',kind:'录音',title:'踩盘学习·滨江天际',date:'2026-10-15',mode:'专项',category:'学习',duration:12,status:'正常',summary:'按踩盘模板记录景观、遮挡与讲盘口径。',topics:['踩盘顺序'],lines:[]},
+    {id:'s8',kind:'录音',title:'带看江湾一品',date:'2026-10-14',mode:'监听',category:'话题',duration:25,status:'正常',summary:'一次比较长的带看，从户型聊到付款方式。',topics:['户型取舍','付款方式','物业与杂费'],lines:[]},
+    {id:'s9',kind:'复盘',title:'每日复盘 · 10月14日',date:'2026-10-14',mode:'复盘',category:'话题',duration:6,status:'正常',summary:'补充协议没提前准备，客户等了十分钟。',topics:['有效与偏差'],lines:[]},
+    {id:'s10',kind:'录音',title:'门店晨会',date:'2026-10-13',mode:'监听',category:'话题',duration:15,status:'正常',summary:'晨会上聊到的新盘和分工。',topics:['新盘信息','分工'],lines:[]},
+    {id:'s11',kind:'录音',title:'车位谈判',date:'2026-10-13',mode:'监听',category:'话题',duration:6,status:'正常',summary:'和业主代理人谈车位的电话。',topics:['车位价格'],lines:[]});
+   D.dailyReviews.push(
+    {id:'day-1014',date:'2026-10-14',title:'先核实条件，再给建议',summary:'补充协议要提前准备；合同收尾需要约定反馈时间。',highlights:'带看中更好地确认了客户诉求。',deviation:'补充协议没提前准备。',next:'明天先把协议模板放到手机里。',revision:1},
+    {id:'day-1013',date:'2026-10-13',title:'分工清楚，进度才有人盯',summary:'晨会明确了新盘分工；周五一起过一遍进度。',highlights:'新盘名单周四前交。',deviation:'车位方案还没发给客户。',next:'周五回访全部在谈客户。',revision:2});
+   const richCards=[
+    ['先核实条件，再给建议','客户问政策时先给官方口径，再给自己的建议；条件没核实之前不承诺。','客户问政策，先给官方口径，再给建议。','一次带看里因为先核实了学位口径，客户当场更信任。','带看、政策咨询、合同条款沟通'],
+    ['承诺写进跟进清单','对客户说过的每句话都写进跟进清单，标明时间和下一步。','把每个承诺写进跟进清单。','复盘时发现漏掉的承诺是偏差的主要来源。','电话回访、带看后的跟进'],
+    ['先问需求，再谈条件，最后报价','谈判时先问清需求，再谈可变的条件，最后才报价。','先问需求，再谈条件，最后报价。','师傅指出的报价过早的问题，改了之后客户更愿意谈。','价格谈判、业主见面'],
+    ['讲盘先景观再配套最后价格','讲盘的顺序：景观、配套、价格。','讲盘的时候先讲景观，再讲配套，最后讲价格。','客户先被打动，再听到价格时接受度更高。','踩盘讲解、样板间带看'],
+    ['资料随身带','补充协议、学位文件、车位方案放在手机同一个文件夹里，随时能发。','补充协议、学位文件、车位方案要随身带。','一次带看因为没提前准备协议，客户等了十分钟。','带看前的准备'],
+    ['学位口径以官方为准','学位名额、入学政策的说法只引用教育局的官方文件。','我按官方口径起草一条，明天发您确认。','避免口头承诺带来的纠纷。','学位相关的所有沟通'],
+    ['车位要连管理费一起算','报价车位时把车位管理费和打包方案一起说清楚。','车位能不能和房子打包价？','客户关心的不只是车位价格，还有后续费用。','车位谈判'],
+    ['回访先问进度再问感受','回访电话先同步进度，再询问客户的想法。','银行那边评估已经出结果，明天送审批。','先给进度让客户安心，再听意见更准确。','贷款、审批流程中的回访']];
+   richCards.forEach((c,i)=>{D.candidates.push({id:'c-rich-'+i,title:c[0],method:c[1],original:c[2],why:c[3],scene:c[4],source:'示例数据'});D.experiences.push({id:'e-rich-'+i,title:c[0],method:c[1],original:c[2],why:c[3],scene:c[4],source:'示例数据'})});
+   save()}
+D.sessions.forEach(s=>{s.topics??=[];s.lines??=[]});
 }
 const exampleNote=(text='交互原型 · 示例数据；真实录音、声纹和 AI 能力待原生接入。')=>`<p class="preview-note">${esc(text)}</p>`;
 function historyHeader(){return top('历史',btn(ic('redo'),'retry','icon-btn','aria-label="批量重新转录"')+btn(ic('inbox'),'experience-tab','icon-btn','aria-label="打开经验卡"'))+`<p class="page-sub">记录思考，保留来源，沉淀经验</p><div class="pill-tabs">${['录音','复盘','经验卡'].map(t=>`<button data-history-tab="${t}" class="${t===ui.historyTab?'active':''}">${t}</button>`).join('')}</div>`}
@@ -1059,8 +1084,7 @@ async function previewAction(action,b){
  switch(action){
  case 'voice-match-run':voiceMatchReview();break;
  case 'voice-match-apply':applyDemoAutoMatches();break;
- case 'review-kind':ui.reviewKind=value;renderHistory();break;
- case 'daily-review':dailyReview(id);break;
+  case 'daily-review':dailyReview(id);break;
  case 'review-week':{const start=new Date(ui.date+'T12:00:00');start.setDate(start.getDate()-(start.getDay()+6)%7);const end=new Date(start);end.setDate(start.getDate()+7);const rows=D.dailyReviews.filter(r=>new Date(r.date+'T12:00:00')>=start&&new Date(r.date+'T12:00:00')<end);show('本周每日复盘',rows.map(dailyCard).join('')||'<div class="empty">本周暂无每日复盘报告</div>',true,'review-week');break}
  case 'new-role':openRoleRecorder();break;
  case 'role-add-sample':openRoleRecorder(id);break;
