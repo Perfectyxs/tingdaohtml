@@ -464,6 +464,19 @@ svg{display:block}
 .nested-line b{margin-right:5px;color:#4b5563;font-size:9.5px}
 :root[data-theme=dark] .nested-line{background:rgba(255,255,255,.05);color:var(--sub)}
 .topic-text-area textarea{min-height:56px}
+/* 历史页：一级页签固定在顶部；二级页签更紧凑。 */
+.history-fixed{position:sticky;top:-14px;z-index:6;margin:-14px -17px 0;padding:14px 17px 10px;background:linear-gradient(180deg,rgba(247,249,252,.99) 0%,rgba(247,249,252,.97) 78%,rgba(247,249,252,.6) 92%,rgba(247,249,252,0) 100%);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+:root[data-theme=dark] .history-fixed{background:linear-gradient(180deg,rgba(23,29,41,.99) 0%,rgba(23,29,41,.97) 78%,rgba(23,29,41,.6) 92%,rgba(23,29,41,0) 100%)}
+.history-fixed .pill-tabs{margin:10px 0 2px}
+.pill-tabs.compact{margin:7px 0 3px}.pill-tabs.compact button{padding:6px 3px;font-size:11px}
+/* 所有弹层统一为悬浮圆角卡：四角 27px 圆角，底部留缝，高度随内容。 */
+.overlay,.overlay.full{padding:0 10px calc(10px + env(safe-area-inset-bottom))!important}
+.overlay .sheet,.overlay.full .sheet{min-height:0!important;max-height:86%!important;border-radius:27px!important;border-width:1px;padding-bottom:15px!important}
+/* 全站勾选框：圆角小方块，选中打勾。 */
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:19px;height:19px;margin:0;border:1.5px solid #a4aebf;border-radius:6px;background:var(--paper);display:inline-grid;place-items:center;flex:none;cursor:pointer;vertical-align:middle;transition:background .15s,border-color .15s}
+input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue)}
+input[type=checkbox]:checked::after{content:"";width:9px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(.5px,-1px)}
+input[type=checkbox]:disabled{opacity:.4;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -719,7 +732,7 @@ function renderExperienceHistory(){
  const tabs=['待确认','已存入历史'].map((label,index)=>'<button data-experience-tab="'+(index===0?'pending':'confirmed')+'" class="'+((active===(index===1))?'active':'')+'">'+label+' · '+(index===0?pending.length:confirmed.length)+'</button>').join('');
  const historyTabs=['录音','复盘','经验卡'].map(label=>'<button data-history-tab="'+label+'" class="'+(label==='经验卡'?'active':'')+'">'+(label==='经验卡'?label+' · '+pending.length:label)+'</button>').join('');
  const empty=active?'确认后的经验卡会保存在这里。':'目前没有待确认候选。可在此手动整理；分析能力接入后也会送来候选。';
- $('#screen-history').innerHTML=top('历史',btn(ic('redo'),'retry','icon-btn','aria-label="批量重新转录"'))+'<p class="page-sub">记录思考，保留来源，沉淀经验</p><div class="pill-tabs">'+historyTabs+'</div><div class="pill-tabs">'+tabs+'</div>'+head('经验卡',btn('手动整理','candidate-new','inline-link'))+cards.map(card=>experienceCardMarkup(card,active?'confirmed':'pending')).join('')+(cards.length?'':'<div class="empty">'+empty+'</div>');
+ $('#screen-history').innerHTML=historyHeader()+'<div class="pill-tabs compact">'+tabs+'</div>'+head('经验卡',btn('手动整理','candidate-new','inline-link'))+cards.map(card=>experienceCardMarkup(card,active?'confirmed':'pending')).join('')+(cards.length?'':'<div class="empty">'+empty+'</div>');
 }
 function experienceCardMarkup(e,state='pending'){
  const confirmed=state==='confirmed',method=e.summary||e.method||'';
@@ -1043,7 +1056,7 @@ if(D.sessions.some(s=>s.id==='s1')&&!D.lines.some(l=>l.id==='l5'))D.lines.push({
 D.sessions.forEach(s=>{s.topics??=[];s.lines??=[]});
 }
 const exampleNote=(text='交互原型 · 示例数据；真实录音、声纹和 AI 能力待原生接入。')=>`<p class="preview-note">${esc(text)}</p>`;
-function historyHeader(){return top('历史',btn(ic('redo'),'retry','icon-btn','aria-label="批量重新转录"')+btn(ic('inbox'),'experience-tab','icon-btn','aria-label="打开经验卡"'))+`<p class="page-sub">记录思考，保留来源，沉淀经验</p><div class="pill-tabs">${['录音','复盘','经验卡'].map(t=>`<button data-history-tab="${t}" class="${t===ui.historyTab?'active':''}">${t}</button>`).join('')}</div>`}
+function historyHeader(){return `<div class="history-fixed">`+top('历史',btn(ic('redo'),'retry','icon-btn','aria-label="批量重新转录"')+btn(ic('inbox'),'experience-tab','icon-btn','aria-label="打开经验卡"'))+`<p class="page-sub">记录思考，保留来源，沉淀经验</p><div class="pill-tabs">${['录音','复盘','经验卡'].map(t=>`<button data-history-tab="${t}" class="${t===ui.historyTab?'active':''}">${t}</button>`).join('')}</div></div>`}
 function historyCard(s){return `<article class="glass-card session-card"><div class="session-meta"><span>${esc(s.date)} · ${s.duration} 分钟</span><span class="chip blue">${s.mode==='计划'?'计划记录':s.mode==='复盘'?'复盘录音':esc(s.mode)+'模式'}</span></div><button class="record-link" data-action="session" data-id="${s.id}"><div class="session-name">${esc(s.title)}${s.status!=='正常'?' <span class="chip amber">'+esc(s.status)+'</span>':''}</div><p>${esc(s.summary)}</p></button><div class="session-topics">${s.topics.map(t=>btn(esc(t),'history-topic','topic-chip',`data-id="${s.id}" data-value="${esc(t)}"`)).join('')}</div></article>`}
 function dailyCard(r){return `<article class="glass-card session-card"><div class="session-meta"><span>${esc(r.date)} · 报告 v${r.revision}</span><span class="chip violet">每日复盘</span></div><button class="record-link" data-action="daily-review" data-id="${r.id}"><div class="session-name">${esc(r.title)}</div><p>${esc(r.summary)}</p><span class="tiny">亮点 · 偏差 · 下一步　查看详情 ›</span></button></article>`}
 
