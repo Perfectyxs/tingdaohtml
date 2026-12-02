@@ -5,14 +5,22 @@ with sync_playwright() as p:
     page.goto('http://127.0.0.1:8768')
     page.evaluate('localStorage.clear()')
     page.reload()
-    cards = page.locator('#screen-record button.topic-card')
-    assert cards.count() == 2
-    assert page.get_by_text('展开转写').count() == 0
-    cards.nth(0).click()
+    # v1.4.10: 当前会话 is one big card with nested topic blocks inside it.
+    assert page.locator('#screen-record .live-session').count() == 1
+    assert page.locator('#screen-record .nested-topic').count() == 2
+    assert page.get_by_text('还没有会话').count() == 0
+    topics = page.locator('#screen-record .nested-topic')
+    topics.nth(0).click()
     assert page.locator('#appOverlay').is_visible()
+    assert '查看与编辑话题文字' in page.locator('#appOverlay').inner_text()
     assert '学位名额' in page.locator('#appOverlay').inner_text()
     page.locator('#appOverlay [data-action="close"]').first.click()
-    cards.nth(1).click()
+    topics.nth(1).click()
     assert '江景夜景' in page.locator('#appOverlay').inner_text()
+    # Dropping the draft leaves the empty state until a new recording starts.
+    page.locator('#appOverlay [data-action="close"]').first.click()
+    page.locator('[data-action="discard"]').click()
+    page.locator('[data-action="discard-confirm"]').click()
+    assert '还没有会话' in page.locator('#screen-record').inner_text()
     b.close()
-print('both full topic cards open their own contents')
+print('nested session card opens each topic editor and empty state shows after discard')
