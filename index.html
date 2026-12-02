@@ -481,6 +481,17 @@ input[type=checkbox]:disabled{opacity:.4;cursor:not-allowed}
 .undo.inline{position:static;z-index:auto;left:auto;right:auto;bottom:auto;display:flex;margin:2px 1px 10px;animation:undoIn .18s ease-out}
 @keyframes undoIn{from{opacity:.4;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .anchor-life-toggle{margin-top:10px}
+/* 经验卡：状态行 → 标题 → 可复用方法 → 原话引用块 → 为什么 → 场景标签；批量上传选择模式。 */
+.exp-head{display:flex;align-items:center;gap:8px}
+.exp-status{color:var(--sub)}
+.experience-card h4{font-size:14.5px;font-weight:800;letter-spacing:-.2px;margin:4px 0 0;line-height:1.45}
+.exp-quote{margin:9px 0 0;padding:8px 11px;border-left:3px solid var(--blue);background:rgba(240,243,248,.72);border-radius:0 10px 10px 0;font-size:12px;line-height:1.7;color:#3d4654}
+:root[data-theme=dark] .exp-quote{background:rgba(255,255,255,.05);color:var(--ink)}
+.exp-why{font-size:11px;color:var(--sub);line-height:1.7;margin-top:8px}
+.exp-scenes{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.exp-batch-bar{position:sticky;bottom:76px;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 12px;margin-top:10px;border-radius:16px;background:var(--glass-strong);border:1px solid var(--line);box-shadow:var(--shadow);backdrop-filter:blur(14px)}
+.exp-batch-bar .grow{font-size:11px}
+.exp-batch-bar .btn{flex:none}
 /* 模型路由：两行式主备字段；连接编辑：Provider 选择器与启用模型清单。 */
 .route-field{display:grid;gap:6px;margin-top:8px}
 .route-slot{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--glass);min-width:0}
@@ -661,7 +672,7 @@ D.settings.modelProfiles.forEach(p=>{p.models??=(p.model?[p.model]:[])});
 D.settings.modelRoutes ??= {default:{primary:'',backup:'',fallback:false}};
 if(typeof D.settings.hotwords==='string')D.settings.hotwords=D.settings.hotwords.split(/[,，\n]+/).map(w=>w.trim()).filter(Boolean).map(word=>({id:uid(),word,category:'其他',enabled:true}));
 D.settings.specialTemplates ??= structuredClone(starterSpecialTemplates);D.settings.activeSpecialId ??= D.settings.specialTemplates[0]?.id;
-let ui={screen:'record',mode:'监听',historyTab:'录音',experienceTab:'pending',date:'2026-10-15',reviewDate:'2026-10-15',filter:{word:'',mode:'全部',category:'全部',status:'全部'},batch:false,period:'日',selected:new Set(),recording:true,elapsed:7,silence:18,topic:'学位名额',stack:[],selectedVoice:new Set(),grouped:false,recordDraft:'',liveTitle:'',liveCleared:false,liveStartedAt:new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}),transcript:true,cueStep:{'计划':0,'复盘':0},cuePeriod:{'计划':'日','复盘':'日'},planPeriod:'周',lifeExpanded:false};
+let ui={screen:'record',mode:'监听',historyTab:'录音',experienceTab:'pending',date:'2026-10-15',reviewDate:'2026-10-15',filter:{word:'',mode:'全部',category:'全部',status:'全部'},batch:false,period:'日',selected:new Set(),recording:true,elapsed:7,silence:18,topic:'学位名额',stack:[],selectedVoice:new Set(),grouped:false,recordDraft:'',liveTitle:'',liveCleared:false,liveStartedAt:new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}),transcript:true,cueStep:{'计划':0,'复盘':0},cuePeriod:{'计划':'日','复盘':'日'},planPeriod:'周',lifeExpanded:false,expBatch:false,expSelected:new Set()};
 const hasReviewData=()=>D.sessions.some(s=>s.date===ui.reviewDate&&s.status==='正常');
 const save=()=>{try{localStorage.setItem('tingdao-v13',JSON.stringify({schema:13,data:D}))}catch{toast('本地保存失败，请先导出备份')}};
 let toastTimer,undoTimer,undoFn;function toast(t){$('#toast').textContent=t;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2600)}
@@ -754,24 +765,30 @@ function renderExperienceHistory(){
  const tabs=['待确认','已存入历史'].map((label,index)=>'<button data-experience-tab="'+(index===0?'pending':'confirmed')+'" class="'+((active===(index===1))?'active':'')+'">'+label+' · '+(index===0?pending.length:confirmed.length)+'</button>').join('');
  const historyTabs=['录音','复盘','经验卡'].map(label=>'<button data-history-tab="'+label+'" class="'+(label==='经验卡'?'active':'')+'">'+(label==='经验卡'?label+' · '+pending.length:label)+'</button>').join('');
  const empty=active?'确认后的经验卡会保存在这里。':'目前没有待确认候选。可在此手动整理；分析能力接入后也会送来候选。';
- $('#screen-history').innerHTML=historyHeader()+'<div class="pill-tabs compact">'+tabs+'</div>'+head('经验卡',btn('手动整理','candidate-new','inline-link'))+cards.map(card=>experienceCardMarkup(card,active?'confirmed':'pending')).join('')+(cards.length?'':'<div class="empty">'+empty+'</div>');
+ const headAction=active?(ui.expBatch?btn('取消批量','exp-batch-exit','inline-link'):btn('批量上传','exp-batch','inline-link')):btn('手动整理','candidate-new','inline-link');
+ $('#screen-history').innerHTML=historyHeader()+'<div class="pill-tabs compact">'+tabs+'</div>'+head('经验卡',headAction)+cards.map(card=>experienceCardMarkup(card,active?'confirmed':'pending')).join('')+(cards.length?'':'<div class="empty">'+empty+'</div>')+(active&&ui.expBatch?'<div class="exp-batch-bar"><span class="grow" id="expSelectedCount">已选 '+ui.expSelected.size+' 张</span>'+btn('上传','exp-upload-batch','btn primary')+btn('取消','exp-batch-exit','btn')+'</div>':'');
 }
 function experienceCardMarkup(e,state='pending'){
  const confirmed=state==='confirmed',method=e.summary||e.method||'';
  const id=' data-id="'+esc(e.id)+'"';
- return '<article class="glass-card library-card experience-card"><div class="tiny">'+esc(e.source||'来源未填写')+'</div><h4>'+esc(e.title||'未命名经验卡')+'</h4>'+
- (method?'<div class="experience-copy"><div class="tiny">可复用的方法</div><p>'+esc(method)+'</p></div>':'')+
- (e.original?'<div class="experience-copy"><div class="tiny">原话</div><p>「'+esc(e.original)+'」</p></div>':'')+
- (e.why?'<div class="experience-copy"><div class="tiny">为什么值得沉淀</div><p>'+esc(e.why)+'</p></div>':'')+
- (e.scene?'<div class="experience-copy"><div class="tiny">适用场景</div><p>'+esc(e.scene)+'</p></div>':'')+
- '<div class="bottom"><span class="cloud-state">'+(confirmed?'已确认 · 保存在本机':'待确认 · 确认后存入历史')+'</span><div class="row">'+
- (confirmed?btn('编辑','experience-edit','inline-link',id)+btn('上传','upload-experience','inline-link',id):btn('编辑','candidate-edit','inline-link',id)+btn('确认并存入历史','candidate-save','btn primary',id)+btn('忽略','candidate-ignore','inline-link',id))+
+ const status=confirmed?(e.uploaded&&e.uploadedAt?'已上传 · '+stampText(e.uploadedAt):'已存入历史'):'候选 · 待确认';
+ const scenes=(e.scene||'').split(/[、,，;；]/).map(s=>s.trim()).filter(Boolean);
+ const head='<div class="exp-head">'+(confirmed&&ui.expBatch?'<input type="checkbox" class="check" data-exp-select="'+esc(e.id)+'" '+(ui.expSelected.has(e.id)?'checked':'')+' aria-label="选择 '+esc(e.title||'')+'"/>':'')+'<span class="tiny exp-status">'+esc(status)+(e.source?' · '+esc(e.source):'')+'</span></div>';
+ return '<article class="glass-card library-card experience-card">'+head+'<h4>'+esc(e.title||'未命名经验卡')+'</h4>'+
+ (method?'<div class="experience-copy"><div class="tiny">可复用方法</div><p>'+esc(method)+'</p></div>':'')+
+ (e.original?'<blockquote class="exp-quote">「'+esc(e.original)+'」</blockquote>':'')+
+ (e.why?'<div class="exp-why">为什么 · '+esc(e.why)+'</div>':'')+
+ (scenes.length?'<div class="exp-scenes">'+scenes.map(s=>'<span class="chip">'+esc(s)+'</span>').join('')+'</div>':'')+
+ '<div class="bottom"><span class="cloud-state"></span><div class="row">'+
+ (confirmed?(ui.expBatch?'':btn('编辑','experience-edit','inline-link',id)+btn('上传','upload-experience','inline-link',id)):(btn('编辑','candidate-edit','inline-link',id)+btn('确认并存入历史','candidate-save','btn primary',id)+btn('忽略','candidate-ignore','inline-link',id)))+
  '</div></div></article>';
 }
+const stampText=d=>{try{const x=new Date(d);return String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')+' '+String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0')}catch{return ''}};
+function serverName(){try{return new URL(D.settings.uploadUrl||D.settings.server).hostname}catch{return '示例电脑'}}
 function experienceList(){return D.experiences.map(e=>experienceCardMarkup(e,'confirmed')).join('')||'<div class="empty">还没有已确认的经验卡。</div>'}
 function experienceEdit(id){
  const e=D.experiences.find(x=>x.id===id);ui.expId=id;
- show('编辑经验卡',field('标题','expTitle',e.title)+area('可复用的方法','expSummary',e.summary)+area('为什么值得沉淀','expWhy',e.why||'')+field('适用场景','expScene',e.scene||'')+field('关键词','expKeywords',e.keywords)+card('<div class="tiny">来源：'+esc(e.source)+'</div><p class="topic-copy">原话：「'+esc(e.original)+'」</p>','mt16')+'<p class="tiny mt12">保存后回到历史页「经验卡」下的「已存入历史」，来源与原话会保留。</p><div class="row mt16">'+btn('导出原数据','experience-export')+btn('保存并归档','experience-save','btn primary')+'</div>',true,'experience-edit');
+ show('编辑经验卡',field('标题','expTitle',e.title)+area('可复用方法','expSummary',e.summary)+area('为什么适用','expWhy',e.why||'')+field('适用场景','expScene',e.scene||'')+field('关键词','expKeywords',e.keywords)+card('<div class="tiny">来源：'+esc(e.source)+'</div><p class="topic-copy">原话：「'+esc(e.original)+'」</p>','mt16')+'<p class="tiny mt12">保存后回到历史页「经验卡」下的「已存入历史」，来源与原话会保留。</p><div class="row mt16">'+btn('导出原数据','experience-export')+btn('保存并归档','experience-save','btn primary')+'</div>',true,'experience-edit');
 }
 function weeklyDetail(kind){const start=new Date(ui.date+'T12:00:00');start.setDate(start.getDate()-(start.getDay()+6)%7);const end=new Date(start);end.setDate(end.getDate()+6);const list=D.sessions.filter(s=>s.kind===kind&&new Date(s.date+'T12:00:00')>=start&&new Date(s.date+'T12:00:00')<=end);show('本周'+kind,card(`<div class="row between"><b>${list.length} ${kind==='录音'?'段录音':'次复盘'}</b><span class="tiny">${list.reduce((n,s)=>n+s.duration,0)} 分钟</span></div><div class="week-bars">${Array.from({length:7},(_,i)=>{const d=new Date(start);d.setDate(d.getDate()+i);const n=list.filter(s=>new Date(s.date+'T12:00:00').getDate()===d.getDate()).length;return `<div><i style="height:${n?Math.min(60,n*18):3}px"></i><span>${['一','二','三','四','五','六','日'][i]}</span></div>`}).join('')}</div>`)+head('本周总结')+card(list.length?`<ul class="note-list"><li>核心关注：客户需求确认、学位政策口径、合同收尾。</li><li>有效行动：二访中围绕客户原话核实需求，减少无关推介。</li><li>反复出现的偏差：政策解释缺少条件边界，下一步反馈时间不够明确。</li><li>下周行动：补齐政策依据，练习收尾提问，先核实现场再写讲盘稿。</li></ul>`:'<p class="tiny">这一周还没有可总结的记录。</p>')+head('记录明细')+list.map(s=>btn(esc(s.title)+' · '+s.date,'session','level-item',`data-id="${s.id}"`)).join(''),true,'weekly')}
 function todayTasks(){return D.tasks.filter(t=>t.period==='日'&&t.date===ui.reviewDate)}
@@ -805,7 +822,7 @@ function unassignedQuotes(replace=false){(replace?replaceModal:show)('待归属�
 function redrawQuoteList(){const key=ui.stack.at(-1)?.key;if(key==='role')roleDetail(ui.roleId,true);else if(key==='quotes')unassignedQuotes(true);renderRoles()}
 
 function settingRow(icon,title,sub,action,right='›'){return `<button class="settings-item" data-action="${action}"><span class="settings-icon">${ic(icon)}</span><span class="grow"><strong>${title}</strong><small>${sub}</small></span><span class="right">${right}</span></button>`}
-function candidateEdit(id){const e=D.candidates.find(x=>x.id===id);if(!e)return;ui.candidateEditId=id;show('编辑经验卡候选',field('标题','editCandidateTitle',e.title)+area('可复用的方法','editCandidateMethod',e.summary||e.method||'')+area('原话','editCandidateOriginal',e.original||'')+area('为什么值得沉淀','editCandidateWhy',e.why||'')+field('适用场景','editCandidateScene',e.scene||'')+field('来源','editCandidateSource',e.source||'')+foot('保存修改','candidate-update'),true,'candidate-edit')}
+function candidateEdit(id){const e=D.candidates.find(x=>x.id===id);if(!e)return;ui.candidateEditId=id;show('编辑经验卡候选',field('标题','editCandidateTitle',e.title)+area('可复用方法','editCandidateMethod',e.summary||e.method||'')+area('原话','editCandidateOriginal',e.original||'')+area('为什么适用','editCandidateWhy',e.why||'')+field('适用场景','editCandidateScene',e.scene||'')+'<p class="tiny mt12">编辑只修改这张候选草稿；确认存入历史前仍需再确认一次。</p>'+foot('保存修改','candidate-update'),true,'candidate-edit')}
 function lineEdit(id){const l=D.lines.find(x=>x.id===id);if(!l)return;ui.editLineId=id;show('逐句文字纠错',card('<div class="tiny">原始文字</div><p>'+esc(l.originalText||l.text)+'</p>')+area('修正后的文字','correctedLine',l.text)+btn('补充专业词表','line-lexicon','btn full-width mt12')+foot('保存这句文字','line-save'),false,'line-edit')}
 function lineLexicon(){const editor=$('#correctedLine'),parent=ui.stack.at(-1);if(editor&&parent){const draft=editor.value;parent.body=parent.body.replace(/(<textarea[^>]*id="correctedLine"[^>]*>)[\s\S]*?(<\/textarea>)/,(_,open,close)=>open+esc(draft)+close)}show('专业词表详情（各专业）',field('标准词','correctionWord')+field('常见错词（可选）','correctionAlias')+'<div class="field"><label>保存到词表</label><select id="correctionPack">'+D.settings.lexiconPacks.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('')+'</select></div><p class="tiny">补词只更新本机词表，不改写历史原始文字。</p>'+foot('保存词条','line-lexicon-save'),false,'line-lexicon')}
 async function permissionPanel(){let mic='浏览器不支持查询';try{mic=(await navigator.permissions.query({name:'microphone'})).state}catch{}show('权限设置',card('<b>麦克风</b><p class="tiny">浏览器状态：'+esc(mic)+'</p>')+btn('申请麦克风权限','permission-mic','btn full-width mt12')+'<p class="tiny mt12">本页为 HTML 浏览器权限；Android 的通知、电池与使用情况权限请在 APK 中审核。</p>',false,'permissions')}
@@ -857,7 +874,8 @@ if((t.id==='profileBase'&&s.type==='custom')||(t.id==='profileKey'&&(s.type==='p
 document.addEventListener('change',e=>{const t=e.target;if(!t)return;
 if(t.matches('[data-model-check]')&&ui.profile){const m=t.dataset.modelCheck,en=new Set(ui.profile.enabled);t.checked?en.add(m):en.delete(m);ui.profile.enabled=[...en];return}
 if(t.matches('[data-route-fallback]')){const r=ui.routeDraft&&ui.routeDraft[t.dataset.routeFallback];if(r)r.fallback=t.checked;return}
-if(t.id==='asrConn'){D.settings.asr.connId=t.value;D.settings.asr.model='';save();if(ui.stack.at(-1)?.key==='api')replaceModal('本地模型与转写',localAsrBody(),true,'api');return}});
+if(t.id==='asrConn'){D.settings.asr.connId=t.value;D.settings.asr.model='';save();if(ui.stack.at(-1)?.key==='api')replaceModal('本地模型与转写',localAsrBody(),true,'api');return}
+if(t.matches('[data-exp-select]')){t.checked?ui.expSelected.add(t.dataset.expSelect):ui.expSelected.delete(t.dataset.expSelect);const n=$('#expSelectedCount');if(n)n.textContent='已选 '+ui.expSelected.size+' 张';return}});
 function routeSlotLabel(task,slot){const r=ui.routeDraft?.[task];const pid=r?.[slot];if(!pid)return slot==='primary'&&task!=='default'?'继承默认':'未设置';const p=D.settings.modelProfiles.find(x=>x.id===pid);if(!p)return '未设置';const m=r?.[slot+'Model']||p.model;return p.name+' · '+shortModel(m)}
 function routePickerRows(){const f=(ui.routeFilter||'').trim().toLowerCase();const task=ui.routePick?.task,slot=ui.routePick?.slot;if(!task)return '<div class="empty">先选择要设置的功能</div>';const rows=[];
 if(task!=='default'&&slot==='primary')rows.push(`<button class="level-item" data-action="route-model-set" data-value=""><span><b>继承默认</b><small>跟随默认路由的主模型</small></span></button>`);
@@ -929,6 +947,9 @@ case 'special-template-edit':specialTemplateEditor(id);break;
 case 'special-template-add':specialTemplateEditor(null);break;
 case 'special-template-save':{const name=$('#templateName').value.trim(),guide=$('#templateGuide').value.trim();if(!name||name.length>40||guide.length>200){toast('模板名称必填，最多40字；整理维度最多200字');return}if(D.settings.specialTemplates.some(x=>x.name.toLowerCase()===name.toLowerCase()&&x.id!==ui.specialEditId)){toast('模板名称已存在');return}if(ui.specialEditId){Object.assign(D.settings.specialTemplates.find(x=>x.id===ui.specialEditId),{name,guide})}else{const id=uid();D.settings.specialTemplates.push({id,name,guide});D.settings.activeSpecialId=id}save();close();replaceModal('专项模板',specialTemplateBody(),true,'special-templates');renderRecord();toast('模板已保存');break}
 case 'special-template-delete':{const id=ui.specialEditId;if(!id)return;D.settings.specialTemplates=D.settings.specialTemplates.filter(t=>t.id!==id);if(D.settings.activeSpecialId===id)D.settings.activeSpecialId=D.settings.specialTemplates[0]?.id||'';save();close();replaceModal('专项模板',specialTemplateBody(),true,'special-templates');renderRecord();toast('模板已删除');break}
+case 'exp-batch':ui.expBatch=true;ui.expSelected=new Set();renderExperienceHistory();break;
+case 'exp-batch-exit':ui.expBatch=false;ui.expSelected=new Set();renderExperienceHistory();break;
+case 'exp-upload-batch':{const ids=[...ui.expSelected];if(!ids.length){toast('先选择要上传的经验卡');break}const cards=D.experiences.filter(e=>ids.includes(e.id));const receipt='R-'+Date.now().toString(36).toUpperCase().slice(-6);if(D.settings.uploadUrl){try{const response=await fetch(D.settings.uploadUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({schema:'tingdao.experience.v1',cards}),signal:AbortSignal.timeout(20000)});if(!response.ok)throw Error('服务器返回 '+response.status)}catch(e){toast('上传未完成：'+e.message);break}}cards.forEach(e=>{e.uploaded=true;e.uploadedAt=new Date().toISOString()});ui.expBatch=false;ui.expSelected=new Set();save();renderExperienceHistory();toast('已上传 '+cards.length+' 张到电脑「'+serverName()+'」，回执 '+receipt+'。');break}
 case 'experience-manage':show('经验卡管理',`<p class="tiny">已确认的经验保存在历史顶部「经验卡」下的「已存入历史」中。编辑不改变原始录音与来源。</p><div class="row mt12">${btn('打开经验卡','experience-tab','btn primary')}${btn('手动上传全部','upload-all','btn')}</div>`+experienceList(),true,'experience-library');break;
 case 'experience-tab':closeAll();ui.historyTab='经验卡';ui.experienceTab='pending';nav('history');break;
 case 'experience-edit':experienceEdit(id);break;
@@ -937,7 +958,7 @@ case 'experience-export':{const e=D.experiences.find(e=>e.id===ui.expId);downloa
 case 'export-experiences':download('听道_经验卡原数据.json',{schema:'tingdao.experience.v1',cards:D.experiences});break;
 case 'upload-all':await uploadExperience(D.experiences.map(e=>e.id));break;
 case 'upload-experience':await uploadExperience([id]);break;
-case 'upload-confirm':{const key=$('#uploadToken').value;try{b.disabled=true;const headers={'Content-Type':'application/json'};if(key)headers.Authorization='Bearer '+key;const cards=D.experiences.filter(e=>ui.uploadIds.includes(e.id));const response=await fetch(D.settings.uploadUrl,{method:'POST',headers,body:JSON.stringify({schema:'tingdao.experience.v1',cards}),signal:AbortSignal.timeout(20000)});if(!response.ok)throw Error('服务器返回 '+response.status);cards.forEach(e=>{e.uploaded=true;e.uploadedAt=new Date().toISOString()});save();closeAll();ui.historyTab='经验卡';ui.experienceTab='confirmed';nav('history');toast('经验卡上传成功')}catch(e){toast('上传未完成：'+e.message);b.disabled=false}break}
+case 'upload-confirm':{const key=$('#uploadToken').value;try{b.disabled=true;const headers={'Content-Type':'application/json'};if(key)headers.Authorization='Bearer '+key;const cards=D.experiences.filter(e=>ui.uploadIds.includes(e.id));const response=await fetch(D.settings.uploadUrl,{method:'POST',headers,body:JSON.stringify({schema:'tingdao.experience.v1',cards}),signal:AbortSignal.timeout(20000)});if(!response.ok)throw Error('服务器返回 '+response.status);cards.forEach(e=>{e.uploaded=true;e.uploadedAt=new Date().toISOString()});save();closeAll();ui.historyTab='经验卡';ui.experienceTab='confirmed';ui.expBatch=false;ui.expSelected=new Set();nav('history');toast('已上传 '+cards.length+' 张到电脑「'+serverName()+'」，回执 R-'+Math.random().toString(36).slice(2,8).toUpperCase()+'。')}catch(e){toast('上传未完成：'+e.message);b.disabled=false}break}
 case 'weekly-detail':weeklyDetail(value);break;
 case 'history-date':case 'review-date':ui.dateKind=action==='history-date'?'history':'review';ui.calendarMonth=(ui.dateKind==='history'?ui.date:ui.reviewDate).slice(0,7);show('选择日期',calendarBody(),false,'calendar');break;
 case 'calendar-shift':{const [year,month]=ui.calendarMonth.split('-').map(Number),d=new Date(year,month-1+Number(value),1,12);ui.calendarMonth=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');replaceModal('选择日期',calendarBody(),false,'calendar');break}
@@ -975,7 +996,7 @@ case 'plan-add':planEditor(null,b.dataset.parent,b.dataset.period);break;
 case 'plan-edit':planEditor(id);break;
 case 'plan-save':{const title=$('#planTitle').value.trim();if(!title){toast('请填写计划标题');return}const deps=$$('[data-dependency]:checked').map(x=>x.dataset.dependency);const e=ui.planEdit;function reaches(from,target,seen=new Set()){if(from===target)return true;if(seen.has(from))return false;seen.add(from);return (D.tasks.find(x=>x.id===from)?.depends||[]).some(x=>reaches(x,target,seen))}if(e.id&&deps.some(x=>reaches(x,e.id))){toast('依赖形成循环，请调整前置关系');return}const data={title,detail:$('#planDescription').value,due:$('#planDue').value,depends:deps};if(e.id)Object.assign(D.tasks.find(x=>x.id===e.id),data);else D.tasks.push({...data,id:uid(),period:e.period,parent:e.parent,done:false,source:'手动拆解'});save();close();anchor(ui.anchorLevel,true);break}
 case 'candidate-edit':candidateEdit(id);break;
-case 'candidate-update':{const e=D.candidates.find(x=>x.id===ui.candidateEditId),title=$('#editCandidateTitle').value.trim(),summary=$('#editCandidateMethod').value.trim();if(!title||!summary){toast('请填写标题和可复用的方法');return}Object.assign(e,{title,summary,original:$('#editCandidateOriginal').value.trim(),why:$('#editCandidateWhy').value.trim(),scene:$('#editCandidateScene').value.trim(),source:$('#editCandidateSource').value.trim()});save();close();renderHistory();toast('候选已更新，仍需确认后存入历史');break}
+case 'candidate-update':{const e=D.candidates.find(x=>x.id===ui.candidateEditId),title=$('#editCandidateTitle').value.trim(),summary=$('#editCandidateMethod').value.trim();if(!title||!summary){toast('请填写标题和可复用的方法');return}Object.assign(e,{title,summary,original:$('#editCandidateOriginal').value.trim(),why:$('#editCandidateWhy').value.trim(),scene:$('#editCandidateScene').value.trim()});save();close();renderHistory();toast('候选已更新，仍需确认后存入历史');break}
 case 'line-edit':lineEdit(id);break;
 case 'line-save':{const l=D.lines.find(x=>x.id===ui.editLineId),text=$('#correctedLine').value.trim();if(!text){toast('文字不能为空');return}l.originalText=l.originalText||l.text;l.text=text;l.correctedAt=new Date().toISOString();save();close();const parent=ui.stack.at(-1);if(parent?.key==='transcript'){parent.body=transcriptBody(ui.transcriptIds);drawModal()}toast('已保存单句修正');break}
 case 'line-lexicon':lineLexicon();break;
@@ -984,7 +1005,7 @@ case 'prototype-logs':runtimeLogPanel();break;
 case 'prototype-logs-clear':ui.prototypeEvents=[];close();runtimeLogPanel();break;
 case 'prototype-permissions':await permissionPanel();break;
 case 'permission-mic':{try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});stream.getTracks().forEach(t=>t.stop());toast('麦克风已授权')}catch{toast('麦克风未获授权，可在浏览器设置中更改')}close();await permissionPanel();break}
-case 'candidate-new':show('整理经验卡候选',field('标题','candidateTitle')+area('可复用的方法','candidateMethod')+area('原话','candidateOriginal')+area('为什么值得沉淀','candidateWhy')+field('适用场景','candidateScene')+field('来源','candidateSource','手动复盘')+foot('保存到待确认','candidate-create'),false,'candidate-create');break;
+case 'candidate-new':show('整理经验卡候选',field('标题','candidateTitle')+area('可复用方法','candidateMethod')+area('原话','candidateOriginal')+area('为什么适用','candidateWhy')+field('适用场景','candidateScene')+field('来源','candidateSource','手动复盘')+foot('保存到待确认','candidate-create'),false,'candidate-create');break;
 case 'candidate-create':{const title=$('#candidateTitle').value.trim(),summary=$('#candidateMethod').value.trim();if(!title||!summary){toast('请填写标题和可复用的方法');return}D.candidates.unshift({id:uid(),title,summary,original:$('#candidateOriginal').value.trim(),why:$('#candidateWhy').value.trim(),scene:$('#candidateScene').value.trim(),source:$('#candidateSource').value.trim()||'手动复盘',keywords:'',createdAt:new Date().toISOString()});save();close();renderReview();renderHistory();toast('已保存到历史页的经验卡');break}
 case 'candidate-why':$('#why-'+id).hidden=!$('#why-'+id).hidden;break;
 case 'candidate-save':case 'candidate-ignore':{const index=D.candidates.findIndex(x=>x.id===id),c=D.candidates.splice(index,1)[0];let e;if(action==='candidate-save'){e={...c,id:uid(),uploaded:false,state:'confirmed',confirmedAt:new Date().toISOString()};D.experiences.unshift(e)}refresh();undo(action==='candidate-save'?'已存入历史 · 经验卡':'已忽略候选',()=>{D.candidates.splice(index,0,c);if(e)D.experiences=D.experiences.filter(x=>x.id!==e.id);refresh()});if(action==='candidate-save'){ui.historyTab='经验卡';ui.experienceTab='confirmed';nav('history')}break}
